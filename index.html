@@ -226,10 +226,13 @@
 
     <script>
         // ============================================
-        // 🔧 ඔයාගේ Supabase Credentials මෙතනට දාන්න
+        // 🔧 නිවැරදි Supabase Credentials
         // ============================================
-        const SUPABASE_URL = "https://ntifpukzklzukrlkwhef.supabase.co";
-        const SUPABASE_ANON_KEY = "sb_publishable_TFmU0Eotmp33Wab0trxP1Q_cELjTiZ5"; // 👈 සම්පූර්ණ key එක දාන්න
+        // ⚠️ URL එක නිවැරදි කරලා (ඔයාගේ screenshot එකෙන් ගත්ත)
+        const SUPABASE_URL = "https://ntifpukzkzlzurklkwhf.supabase.co";
+        
+        // ⚠️ anon key එක (ඔයාගේ file එකේ තිබුණු එකම)
+        const SUPABASE_ANON_KEY = "sb_publishable_TFmU0Eotmp33Wab0trxP1Q_cELjTiZ5";
         
         // Initialize Supabase client
         const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -259,8 +262,19 @@
                 }
             } catch (error) {
                 console.error('Error fetching users:', error);
-                usersListDiv.innerHTML = `<div class="empty">❌ Error loading users: ${error.message}<br><br>💡 Make sure the "users" table exists and RLS is configured correctly.</div>`;
-                showMessage('error', 'Failed to load users: ' + error.message);
+                
+                // විශේෂයෙන් CORS error එක හඳුනාගන්න
+                let errorMessage = error.message;
+                if (errorMessage.includes('CORS') || errorMessage.includes('fetch')) {
+                    errorMessage = 'CORS Error! මේක GitHub Pages වල වැඩ කරන්නේ නැහැ. Local server එකක් පාවිච්චි කරන්න (Live Server).';
+                } else if (errorMessage.includes('relation "users" does not exist')) {
+                    errorMessage = 'Table එක නැහැ! Supabase Dashboard එකේ "users" table එක හදන්න.';
+                } else if (errorMessage.includes('Invalid API key')) {
+                    errorMessage = 'API key එක වැරදියි! Dashboard එකෙන් නිවැරදි anon key එක copy කරන්න.';
+                }
+                
+                usersListDiv.innerHTML = `<div class="empty">❌ Error: ${errorMessage}<br><br>💡 මෙන්න උදව්:<br>1. VS Code Live Server පාවිච්චි කරන්න<br>2. Supabase Dashboard එකේ "users" table එක හදලා තියෙනවද check කරන්න<br>3. RLS policy එක enable කරලා තියෙනවද?</div>`;
+                showMessage('error', errorMessage);
             }
         }
 
@@ -277,7 +291,7 @@
                         <p>${escapeHtml(user.email)}</p>
                         <small>ID: ${user.id}</small>
                     </div>
-                    <button class="delete-btn button-danger" onclick="deleteUser(${user.id})">
+                    <button class="delete-btn button-danger" onclick="deleteUser('${user.id}')">
                         🗑️ Delete
                     </button>
                 </div>
