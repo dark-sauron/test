@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Supabase CRUD App</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: #0f172a;
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #94a3b8;
+            font-size: 14px;
+        }
+
+        .form-section {
+            padding: 30px;
+            background: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            color: #0f172a;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59,130,246,0.1);
+        }
+
+        button {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        button:hover {
+            background: #2563eb;
+            transform: translateY(-2px);
+        }
+
+        .button-danger {
+            background: #ef4444;
+        }
+
+        .button-danger:hover {
+            background: #dc2626;
+        }
+
+        .users-section {
+            padding: 30px;
+        }
+
+        .users-section h2 {
+            color: #0f172a;
+            margin-bottom: 20px;
+            font-size: 20px;
+        }
+
+        .user-card {
+            background: #f8fafc;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s;
+            border: 1px solid #e2e8f0;
+        }
+
+        .user-card:hover {
+            transform: translateX(5px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+        }
+
+        .user-info h3 {
+            color: #0f172a;
+            font-size: 18px;
+            margin-bottom: 5px;
+        }
+
+        .user-info p {
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        .user-info small {
+            color: #94a3b8;
+            font-size: 12px;
+        }
+
+        .delete-btn {
+            background: #ef4444;
+            padding: 8px 16px;
+            font-size: 14px;
+        }
+
+        .delete-btn:hover {
+            background: #dc2626;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #64748b;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 40px;
+            color: #94a3b8;
+        }
+
+        .alert {
+            padding: 12px 16px;
+            border-radius: 12px;
+            margin-top: 15px;
+            font-size: 14px;
+        }
+
+        .alert-success {
+            background: #dcfce7;
+            color: #166534;
+            border: 1px solid #bbf7d0;
+        }
+
+        .alert-error {
+            background: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #fecaca;
+        }
+
+        .alert-info {
+            background: #dbeafe;
+            color: #1e40af;
+            border: 1px solid #bfdbfe;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>✨ Supabase User Manager</h1>
+            <p>Add, View & Delete Users - Powered by Supabase PostgreSQL</p>
+        </div>
+
+        <div class="form-section">
+            <div class="form-group">
+                <label>👤 User Name</label>
+                <input type="text" id="userName" placeholder="e.g., John Doe" autocomplete="off">
+            </div>
+            <div class="form-group">
+                <label>📧 Email Address</label>
+                <input type="email" id="userEmail" placeholder="e.g., john@example.com" autocomplete="off">
+            </div>
+            <button id="addUserBtn">➕ Add User</button>
+            <div id="formMessage"></div>
+        </div>
+
+        <div class="users-section">
+            <h2>📋 Registered Users</h2>
+            <div id="usersList">
+                <div class="loading">Loading users...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Supabase SDK -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <script>
+        // ============================================
+        // 🔧 ඔයාගේ Supabase Credentials මෙතනට දාන්න
+        // ============================================
+        const SUPABASE_URL = "https://ntifpukzklzukrlkwhef.supabase.co";
+        const SUPABASE_ANON_KEY = "sb_publishable_TFmU0Eotmp33Wab0trxP1Q_cELjTiZ5"; // 👈 සම්පූර්ණ key එක දාන්න
+        
+        // Initialize Supabase client
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        // Table name
+        const TABLE_NAME = "users";
+
+        // ============================================
+        // 📖 Function: Get all users from database
+        // ============================================
+        async function fetchUsers() {
+            const usersListDiv = document.getElementById('usersList');
+            usersListDiv.innerHTML = '<div class="loading">⏳ Loading users...</div>';
+            
+            try {
+                const { data, error } = await supabase
+                    .from(TABLE_NAME)
+                    .select('*')
+                    .order('created_at', { ascending: false });
+                
+                if (error) throw error;
+                
+                if (data && data.length > 0) {
+                    displayUsers(data);
+                } else {
+                    usersListDiv.innerHTML = '<div class="empty">📭 No users found. Add your first user above!</div>';
+                }
+            } catch (error) {
+                console.error('Error fetching users:', error);
+                usersListDiv.innerHTML = `<div class="empty">❌ Error loading users: ${error.message}<br><br>💡 Make sure the "users" table exists and RLS is configured correctly.</div>`;
+                showMessage('error', 'Failed to load users: ' + error.message);
+            }
+        }
+
+        // ============================================
+        // 🎨 Function: Display users in HTML
+        // ============================================
+        function displayUsers(users) {
+            const usersListDiv = document.getElementById('usersList');
+            
+            usersListDiv.innerHTML = users.map(user => `
+                <div class="user-card" data-id="${user.id}">
+                    <div class="user-info">
+                        <h3>${escapeHtml(user.name)}</h3>
+                        <p>${escapeHtml(user.email)}</p>
+                        <small>ID: ${user.id}</small>
+                    </div>
+                    <button class="delete-btn button-danger" onclick="deleteUser(${user.id})">
+                        🗑️ Delete
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        // ============================================
+        // ➕ Function: Add new user
+        // ============================================
+        async function addUser(name, email) {
+            // Validation
+            if (!name.trim()) {
+                showMessage('error', 'Please enter a name');
+                return false;
+            }
+            if (!email.trim()) {
+                showMessage('error', 'Please enter an email');
+                return false;
+            }
+            if (!email.includes('@') || !email.includes('.')) {
+                showMessage('error', 'Please enter a valid email address');
+                return false;
+            }
+
+            try {
+                const { data, error } = await supabase
+                    .from(TABLE_NAME)
+                    .insert([
+                        { name: name.trim(), email: email.trim() }
+                    ])
+                    .select();
+
+                if (error) throw error;
+
+                showMessage('success', '✅ User added successfully!');
+                return true;
+            } catch (error) {
+                console.error('Error adding user:', error);
+                showMessage('error', 'Failed to add user: ' + error.message);
+                return false;
+            }
+        }
+
+        // ============================================
+        // 🗑️ Function: Delete user
+        // ============================================
+        async function deleteUser(userId) {
+            if (confirm('Are you sure you want to delete this user?')) {
+                try {
+                    const { error } = await supabase
+                        .from(TABLE_NAME)
+                        .delete()
+                        .eq('id', userId);
+
+                    if (error) throw error;
+
+                    showMessage('success', '✅ User deleted successfully!');
+                    fetchUsers(); // Refresh the list
+                } catch (error) {
+                    console.error('Error deleting user:', error);
+                    showMessage('error', 'Failed to delete user: ' + error.message);
+                }
+            }
+        }
+
+        // ============================================
+        // 📢 Function: Show message to user
+        // ============================================
+        let messageTimeout;
+        function showMessage(type, text) {
+            const messageDiv = document.getElementById('formMessage');
+            const alertClass = type === 'success' ? 'alert-success' : (type === 'info' ? 'alert-info' : 'alert-error');
+            
+            messageDiv.innerHTML = `<div class="alert ${alertClass}">${text}</div>`;
+            
+            if (messageTimeout) clearTimeout(messageTimeout);
+            messageTimeout = setTimeout(() => {
+                messageDiv.innerHTML = '';
+            }, 3000);
+        }
+
+        // ============================================
+        // 🔒 Function: Escape HTML (security)
+        // ============================================
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        // ============================================
+        // 🚀 Event Listeners and Initialization
+        // ============================================
+        document.addEventListener('DOMContentLoaded', () => {
+            // Load users when page loads
+            fetchUsers();
+
+            // Add user button click
+            const addBtn = document.getElementById('addUserBtn');
+            const nameInput = document.getElementById('userName');
+            const emailInput = document.getElementById('userEmail');
+
+            addBtn.addEventListener('click', async () => {
+                const name = nameInput.value;
+                const email = emailInput.value;
+                
+                const success = await addUser(name, email);
+                
+                if (success) {
+                    nameInput.value = '';
+                    emailInput.value = '';
+                    fetchUsers(); // Refresh the list
+                }
+            });
+
+            // Press Enter key to add user
+            const inputs = [nameInput, emailInput];
+            inputs.forEach(input => {
+                input.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') {
+                        addBtn.click();
+                    }
+                });
+            });
+        });
+
+        // Make deleteUser available globally (for onclick)
+        window.deleteUser = deleteUser;
+    </script>
+</body>
+</html>
